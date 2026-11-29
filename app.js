@@ -40,7 +40,38 @@ function isoDate(offsetDays = 0) {
 
 // ── Label type configuration ──────────────────────────────────────────────────
 
+// 1–4 line landscape labels share one Pi label type ('landscape')
+function landscapeLabel(count) {
+    const ids = Array.from({ length: count }, (_, i) => `line${i + 1}`);
+    return {
+        title: count === 1 ? '1 Zeile' : `${count} Zeilen`,
+        fields: [
+            ...ids.map((id, i) => ({
+                id, label: `Zeile ${i + 1}`, type: 'text',
+                required: true, maxLength: 100,
+            })),
+            {
+                id: 'bold_first', label: '1. Zeile fett', type: 'select',
+                options: [
+                    { value: 'no',  label: 'Nein' },
+                    { value: 'yes', label: 'Ja' },
+                ],
+                defaultValue: 'no',
+            },
+        ],
+        buildPayload: (f) => ({
+            label_type: 'landscape',
+            data: { lines: ids.map(id => f[id].trim()), bold_first: f.bold_first },
+        }),
+    };
+}
+
 const LABEL_TYPES = {
+    line1: landscapeLabel(1),
+    line2: landscapeLabel(2),
+    line3: landscapeLabel(3),
+    line4: landscapeLabel(4),
+
     freetext: {
         title: 'Freitext',
         fields: [
@@ -256,6 +287,7 @@ const LABEL_TYPES = {
 
 const LABEL_GROUPS = [
     { title: 'Allgemein',    color: '#1565c0', types: ['freetext', 'qrcode'] },
+    { title: 'Querformat',   color: '#00695c', types: ['line1', 'line2', 'line3', 'line4'] },
     { title: 'Post',         color: '#0288d1', types: ['address', 'senderlabel'] },
     { title: 'Beschriftung', color: '#283593', types: ['marmalade', 'wine', 'eigentum', 'filament'] },
 ];
