@@ -699,6 +699,7 @@ function showPlotPage(type) {
                 break;
             case 'rejected':
                 if (runCard.style.display === 'none') showForm();
+                else startBtn.disabled = false;      // e.g. AxiDraw unplugged: plug in, tap Start again
                 showFeedback(m.reason === 'busy'
                     ? 'Der Plotter ist noch mit einem anderen Auftrag beschäftigt.'
                     : m.reason, false);
