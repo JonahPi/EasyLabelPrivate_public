@@ -82,6 +82,14 @@ const PLOT_FORMAT_FIELD = {
     ],
     defaultValue: 'adress',
 };
+const PLOT_FONT_FIELD = {
+    id: 'font', label: 'Schrift', type: 'select',
+    options: [
+        { value: 'hand', label: 'Handschrift' },
+        { value: 'norm', label: 'Normschrift (ISO 3098)' },
+    ],
+    defaultValue: 'hand',
+};
 const PLOT_SIZE_FIELD = {
     id: 'fontsize', label: 'Schriftgrösse', type: 'select',
     options: [
@@ -109,6 +117,7 @@ const LABEL_TYPES = {
             { id: 'zip', label: 'PLZ', type: 'text', required: true, maxLength: 20 },
             { id: 'city', label: 'Ort', type: 'text', required: true, maxLength: 100 },
             PLOT_FORMAT_FIELD,
+            PLOT_FONT_FIELD,
             PLOT_SIZE_FIELD,
             PLOT_COPIES_FIELD,
         ],
@@ -121,6 +130,7 @@ const LABEL_TYPES = {
         fields: [
             { id: 'text', label: 'Text', type: 'textarea', required: true, maxLength: 500 },
             PLOT_FORMAT_FIELD,
+            PLOT_FONT_FIELD,
             PLOT_SIZE_FIELD,
             PLOT_COPIES_FIELD,
         ],
@@ -638,10 +648,11 @@ function showPlotPage(type) {
     const cfg = LABEL_TYPES[type];
     setPageTitle(cfg.title);
     showBack(true);
-    // the last font size is remembered on this device (not sensitive)
-    const savedSize = localStorage.getItem('plot_fontsize');
+    // the last font and font size are remembered on this device (not sensitive)
+    const remembered = { font: localStorage.getItem('plot_font'), fontsize: localStorage.getItem('plot_fontsize') };
     const fields = cfg.fields.map(fld => renderField(
-        fld.id === 'fontsize' && fld.options.some(o => o.value === savedSize) ? { ...fld, defaultValue: savedSize } : fld
+        remembered[fld.id] !== undefined && fld.options && fld.options.some(o => o.value === remembered[fld.id])
+            ? { ...fld, defaultValue: remembered[fld.id] } : fld
     )).join('');
     setApp(`
         <div id="axidraw-warning" class="printer-warning" style="${_axidrawOnline === false ? '' : 'display:none'}">
@@ -757,9 +768,11 @@ function showPlotPage(type) {
         clearFeedback();
         try {
             if (!isConnected) { setStatusBar('Warte auf Verbindung…', ''); await waitForConnect(); }
+            localStorage.setItem('plot_font', f.font);
             localStorage.setItem('plot_fontsize', f.fontsize);
             await mqttPublish(TOPIC_PLOTCMD, {
                 text: cfg.buildText(f), format: f.format, copies, req: reqId(),
+                font: f.font,
                 fontsize: f.fontsize === 'var' ? 'var' : parseInt(f.fontsize, 10),
             });
             arm(30000, 'Keine Antwort vom Raspberry — ist er eingeschaltet?');
