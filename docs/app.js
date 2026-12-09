@@ -57,7 +57,7 @@ function landscapeLabel(count) {
                 required: true, maxLength: 100,
             })),
             {
-                id: 'bold_first', label: '1. Zeile fett', type: 'select',
+                id: 'bold_first', label: '1. Zeile fett', type: 'select', printOnly: true,
                 options: [
                     { value: 'no',  label: 'Nein' },
                     { value: 'yes', label: 'Ja' },
@@ -72,9 +72,9 @@ function landscapeLabel(count) {
     };
 }
 
-// AxiDraw handwriting plot: address or free text, drawn on paper by the pen plotter
+// Options of the AxiDraw pen plotter, shown on every label page except QR-Code when «Stiftplotter» is chosen
 const PLOT_FORMAT_FIELD = {
-    id: 'format', label: 'Papierformat', type: 'select',
+    id: 'plot_format', label: 'Papierformat', type: 'select',
     options: [
         { value: 'adress',    label: 'Adressetikett 74 × 52 mm' },
         { value: 'halbe',     label: 'Halbe Postkarte 148 × 52 mm' },
@@ -83,7 +83,7 @@ const PLOT_FORMAT_FIELD = {
     defaultValue: 'adress',
 };
 const PLOT_FONT_FIELD = {
-    id: 'font', label: 'Schrift', type: 'select',
+    id: 'plot_font', label: 'Schrift', type: 'select',
     options: [
         { value: 'hand', label: 'Handschrift' },
         { value: 'norm', label: 'Normschrift (ISO 3098)' },
@@ -91,7 +91,7 @@ const PLOT_FONT_FIELD = {
     defaultValue: 'hand',
 };
 const PLOT_SIZE_FIELD = {
-    id: 'fontsize', label: 'Schriftgrösse', type: 'select',
+    id: 'plot_fontsize', label: 'Schriftgrösse', type: 'select',
     options: [
         { value: 'var', label: 'var (so gross wie möglich)' },
         { value: '3',   label: '3 mm' },
@@ -102,41 +102,13 @@ const PLOT_SIZE_FIELD = {
     defaultValue: 'var',
 };
 const PLOT_COPIES_FIELD = {
-    id: 'copies', label: 'Anzahl Kopien', type: 'number',
+    id: 'plot_copies', label: 'Anzahl Kopien', type: 'number',
     required: true, min: 1, max: 20, defaultValue: '1',
 };
 
-const LABEL_TYPES = {
-    plot_address: {
-        title: 'Adresse plotten',
-        plot: true,
-        fields: [
-            { id: 'company', label: 'Firma (optional)', type: 'text', maxLength: 100 },
-            { id: 'name', label: 'Name (optional)', type: 'text', maxLength: 100 },
-            { id: 'street', label: 'Strasse', type: 'text', required: true, maxLength: 100 },
-            { id: 'zip', label: 'PLZ', type: 'text', required: true, maxLength: 20 },
-            { id: 'city', label: 'Ort', type: 'text', required: true, maxLength: 100 },
-            PLOT_FORMAT_FIELD,
-            PLOT_FONT_FIELD,
-            PLOT_SIZE_FIELD,
-            PLOT_COPIES_FIELD,
-        ],
-        buildText: (f) => [f.company, f.name, f.street, `${f.zip.trim()} ${f.city.trim()}`]
-            .map(x => x.trim()).filter(Boolean).join('\n'),
-    },
-    plot_text: {
-        title: 'Text plotten',
-        plot: true,
-        fields: [
-            { id: 'text', label: 'Text', type: 'textarea', required: true, maxLength: 500 },
-            PLOT_FORMAT_FIELD,
-            PLOT_FONT_FIELD,
-            PLOT_SIZE_FIELD,
-            PLOT_COPIES_FIELD,
-        ],
-        buildText: (f) => f.text.trim(),
-    },
+const PLOT_FIELDS = [PLOT_FORMAT_FIELD, PLOT_FONT_FIELD, PLOT_SIZE_FIELD, PLOT_COPIES_FIELD];
 
+const LABEL_TYPES = {
     line1: landscapeLabel(1),
     line2: landscapeLabel(2),
     line3: landscapeLabel(3),
@@ -148,10 +120,10 @@ const LABEL_TYPES = {
             {
                 id: 'text', label: 'Text', type: 'textarea',
                 required: true, maxLength: 500,
-                hint: 'Die erste Zeile wird als Titel gedruckt (größer und fett).',
+                printHint: 'Die erste Zeile wird als Titel gedruckt (größer und fett).',
             },
             {
-                id: 'copies', label: 'Anzahl Kopien', type: 'number',
+                id: 'copies', label: 'Anzahl Kopien', type: 'number', printOnly: true,
                 min: 1, max: 99, defaultValue: '1',
             },
         ],
@@ -163,6 +135,7 @@ const LABEL_TYPES = {
 
     qrcode: {
         title: 'QR-Code',
+        printerOnly: true,      // a QR code cannot be plotted
         fields: [
             {
                 id: 'content', label: 'Inhalt / URL', type: 'text',
@@ -227,7 +200,7 @@ const LABEL_TYPES = {
                 required: true, maxLength: 100, placeholder: 'Zürich',
             },
             {
-                id: 'size', label: 'Grösse', type: 'select',
+                id: 'size', label: 'Grösse', type: 'select', printOnly: true,
                 options: [
                     { value: 'small', label: 'Klein' },
                     { value: 'large', label: 'Gross (quer, doppelt)' },
@@ -235,7 +208,7 @@ const LABEL_TYPES = {
                 defaultValue: 'small',
             },
             {
-                id: 'includesender', label: 'Absenderzeile', type: 'select',
+                id: 'includesender', label: 'Absenderzeile', type: 'select', printOnly: true,
                 options: [
                     { value: 'yes', label: 'Ja' },
                     { value: 'no',  label: 'Nein' },
@@ -359,7 +332,6 @@ const LABEL_GROUPS = [
     { title: 'Allgemein',    color: '#1565c0', types: ['freetext', 'qrcode'] },
     { title: 'Querformat',   color: '#00695c', types: ['line1', 'line2', 'line3', 'line4'] },
     { title: 'Post',         color: '#0288d1', types: ['address', 'senderlabel'] },
-    { title: 'Stiftplotter', color: '#6a1b9a', types: ['plot_address', 'plot_text'] },
     { title: 'Beschriftung', color: '#283593', types: ['marmalade', 'wine', 'eigentum', 'filament'] },
 ];
 
@@ -535,7 +507,7 @@ function renderField(f) {
         <div class="form-group">
             <label for="${f.id}">${escHTML(f.label)}</label>
             ${input}
-            ${f.hint ? `<p class="hint">${escHTML(f.hint)}</p>` : ''}
+            ${f.printHint ? `<p class="hint only-print">${escHTML(f.printHint)}</p>` : ''}
         </div>`;
 }
 
@@ -575,93 +547,37 @@ function showHome() {
 function showLabelPage(type) {
     const cfg = LABEL_TYPES[type];
     if (!cfg) { showHome(); return; }
-    if (cfg.plot) { showPlotPage(type); return; }
-
+    _plotListener = null;
     setPageTitle(cfg.title);
     showBack(true);
 
-    const fields = cfg.fields.map(renderField).join('');
-    const printerOffline = _printerOnline === false;
+    const canPlot = !cfg.printerOnly;
+    // the last font and font size are remembered on this device (not sensitive)
+    const remembered = { plot_font: localStorage.getItem('plot_font'), plot_fontsize: localStorage.getItem('plot_fontsize') };
+    const plotFields = PLOT_FIELDS.map(f =>
+        f.options && f.options.some(o => o.value === remembered[f.id]) ? { ...f, defaultValue: remembered[f.id] } : f);
+    const fields = cfg.fields.map(f => f.printOnly ? `<div class="only-print">${renderField(f)}</div>` : renderField(f)).join('');
+
     setApp(`
-        <div id="printer-warning" class="printer-warning" style="${printerOffline ? '' : 'display:none'}">
-            &#9888; Drucker nicht erreichbar — Label wird trotzdem vorbereitet.
+        <div class="only-print">
+            <div id="printer-warning" class="printer-warning" style="${_printerOnline === false ? '' : 'display:none'}">
+                &#9888; Drucker nicht erreichbar — Label wird trotzdem vorbereitet.
+            </div>
         </div>
-        <div class="card">
+        <div class="only-plot hidden">
+            <div id="axidraw-warning" class="printer-warning" style="${_axidrawOnline === false ? '' : 'display:none'}">
+                &#9888; AxiDraw nicht erreichbar — USB-Kabel und Strom prüfen.
+            </div>
+        </div>
+        <div class="card" id="form-card">
+            ${canPlot ? `<div class="target-switch" role="group" aria-label="Ausgabe">
+                <button type="button" data-target="print" class="active" aria-pressed="true">Etikettendrucker</button>
+                <button type="button" data-target="plot" aria-pressed="false">Stiftplotter</button>
+            </div>` : ''}
             <form id="label-form" novalidate>
                 ${fields}
-                <button type="submit" class="btn-primary" id="prepare-btn">Drucken</button>
-            </form>
-            <div id="feedback" class="feedback"></div>
-        </div>
-    `);
-
-    document.getElementById('label-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const btn = document.getElementById('prepare-btn');
-
-        const formData = {};
-        for (const f of cfg.fields) {
-            formData[f.id] = document.getElementById(f.id).value;
-        }
-
-        for (const f of cfg.fields) {
-            if (f.required && !formData[f.id].trim()) {
-                showFeedback(`Bitte "${f.label}" ausfüllen.`, false);
-                document.getElementById(f.id).focus();
-                return;
-            }
-        }
-
-        btn.disabled = true;
-        btn.textContent = 'Sende…';
-
-        try {
-            if (!isConnected) {
-                setStatusBar('Warte auf Verbindung…', '');
-                await waitForConnect();
-            }
-            const payload = cfg.buildPayload(formData);
-            const ackPromise = waitForAck(30000);
-            await mqttPublish(TOPIC_DATA, payload);
-            btn.textContent = 'Warte auf Bestätigung…';
-            await ackPromise;
-            showFeedback('✓ Druckauftrag gesendet!', true);
-        } catch (err) {
-            if (err.message === 'timeout') {
-                showFeedback('Keine Antwort vom Raspberry — ist er eingeschaltet?', false);
-            } else {
-                showFeedback('Fehler: ' + err.message, false);
-            }
-        } finally {
-            btn.disabled = false;
-            btn.textContent = 'Drucken';
-        }
-    });
-}
-
-
-// ── AxiDraw plot page ─────────────────────────────────────────────────────────
-// The Pi renders the text, then waits for Start (paper in place, pen on the top-left corner of the
-// field). With several copies it asks for Start again after each copy, so the paper can be changed.
-
-function showPlotPage(type) {
-    const cfg = LABEL_TYPES[type];
-    setPageTitle(cfg.title);
-    showBack(true);
-    // the last font and font size are remembered on this device (not sensitive)
-    const remembered = { font: localStorage.getItem('plot_font'), fontsize: localStorage.getItem('plot_fontsize') };
-    const fields = cfg.fields.map(fld => renderField(
-        remembered[fld.id] !== undefined && fld.options && fld.options.some(o => o.value === remembered[fld.id])
-            ? { ...fld, defaultValue: remembered[fld.id] } : fld
-    )).join('');
-    setApp(`
-        <div id="axidraw-warning" class="printer-warning" style="${_axidrawOnline === false ? '' : 'display:none'}">
-            &#9888; AxiDraw nicht erreichbar — USB-Kabel und Strom prüfen.
-        </div>
-        <div class="card" id="plot-form-card">
-            <form id="plot-form" novalidate>
-                ${fields}
-                <button type="submit" class="btn-primary" id="plot-send-btn">Zum Plotter senden</button>
+                ${canPlot ? `<div class="only-plot hidden">${plotFields.map(renderField).join('')}</div>` : ''}
+                <button type="submit" class="btn-primary" id="send-btn">Drucken</button>
             </form>
         </div>
         <div class="card" id="plot-run-card" style="display:none">
@@ -673,20 +589,101 @@ function showPlotPage(type) {
         <div id="feedback" class="feedback"></div>
     `);
 
-    const formCard = document.getElementById('plot-form-card');
-    const runCard  = document.getElementById('plot-run-card');
-    const msgEl    = document.getElementById('plot-msg');
-    const startBtn = document.getElementById('plot-start-btn');
-    const frameBtn = document.getElementById('plot-frame-btn');
+    let target = 'print';
+    const sendBtn = document.getElementById('send-btn');
+    const sendLabel = () => target === 'plot' ? 'Zum Plotter senden' : 'Drucken';
+    const resetSendBtn = () => { sendBtn.disabled = false; sendBtn.textContent = sendLabel(); };
+    const clearFeedback = () => { const el = document.getElementById('feedback'); el.textContent = ''; el.className = 'feedback'; };
+    const plot = canPlot ? initPlotControls(() => target === 'plot', resetSendBtn, clearFeedback) : null;
+
+    const setTarget = (next) => {
+        if (next === target) return;
+        target = next;
+        document.querySelectorAll('.target-switch button').forEach(b => {
+            b.classList.toggle('active', b.dataset.target === target);
+            b.setAttribute('aria-pressed', b.dataset.target === target);
+        });
+        document.querySelectorAll('.only-print').forEach(el => el.classList.toggle('hidden', target !== 'print'));
+        document.querySelectorAll('.only-plot').forEach(el => el.classList.toggle('hidden', target !== 'plot'));
+        clearFeedback();
+        resetSendBtn();
+        // pick up a plot job that is already waiting or running: ask the Pi for its state
+        if (target === 'plot') plot.requestStatus(); else plot.stopWaiting();
+    };
+    document.querySelectorAll('.target-switch button').forEach(b =>
+        b.addEventListener('click', () => setTarget(b.dataset.target)));
+
+    document.getElementById('label-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const toPlotter = target === 'plot';
+        const used = toPlotter ? [...cfg.fields.filter(f => !f.printOnly), ...PLOT_FIELDS] : cfg.fields;
+
+        const formData = {};
+        for (const f of [...cfg.fields, ...(canPlot ? PLOT_FIELDS : [])]) {
+            formData[f.id] = document.getElementById(f.id).value;
+        }
+
+        for (const f of used) {
+            if (f.required && !formData[f.id].trim()) {
+                showFeedback(`Bitte "${f.label}" ausfüllen.`, false);
+                document.getElementById(f.id).focus();
+                return;
+            }
+        }
+        const copies = parseInt(formData.plot_copies, 10);
+        if (toPlotter && !(copies >= 1 && copies <= 20)) {
+            showFeedback('Kopien: Zahl von 1 bis 20.', false);
+            return;
+        }
+
+        sendBtn.disabled = true;
+        sendBtn.textContent = 'Sende…';
+        clearFeedback();
+
+        try {
+            if (!isConnected) {
+                setStatusBar('Warte auf Verbindung…', '');
+                await waitForConnect();
+            }
+            const payload = cfg.buildPayload(formData);
+            if (toPlotter) {
+                await plot.submit(payload, formData, copies);   // the button is reset by the Pi's answer
+                return;
+            }
+            const ackPromise = waitForAck(30000);
+            await mqttPublish(TOPIC_DATA, payload);
+            sendBtn.textContent = 'Warte auf Bestätigung…';
+            await ackPromise;
+            showFeedback('✓ Druckauftrag gesendet!', true);
+        } catch (err) {
+            if (err.message === 'timeout') {
+                showFeedback('Keine Antwort vom Raspberry — ist er eingeschaltet?', false);
+            } else {
+                showFeedback('Fehler: ' + err.message, false);
+            }
+        }
+        resetSendBtn();
+    });
+}
+
+
+// ── AxiDraw plot controls ─────────────────────────────────────────────────────
+// The Pi renders the text, then waits for Start (paper in place, pen on the top-left corner of the
+// field). With several copies it asks for Start again after each copy, so the paper can be changed.
+
+function initPlotControls(isActive, resetSendBtn, clearFeedback) {
+    const formCard  = document.getElementById('form-card');
+    const runCard   = document.getElementById('plot-run-card');
+    const msgEl     = document.getElementById('plot-msg');
+    const startBtn  = document.getElementById('plot-start-btn');
+    const frameBtn  = document.getElementById('plot-frame-btn');
     const cancelBtn = document.getElementById('plot-cancel-btn');
     let timer = null;
 
     const reqId = () => Math.random().toString(36).slice(2, 10);
-    const sendBtn = document.getElementById('plot-send-btn');
-    const clearFeedback = () => { const el = document.getElementById('feedback'); el.textContent = ''; el.className = 'feedback'; };
     const showForm = () => {
         formCard.style.display = ''; runCard.style.display = 'none';
-        sendBtn.disabled = false; sendBtn.textContent = 'Zum Plotter senden';
+        resetSendBtn();
     };
     const showRun = (msg, canStart) => {
         formCard.style.display = 'none';
@@ -701,14 +698,16 @@ function showPlotPage(type) {
         clearTimeout(timer);
         timer = setTimeout(() => showFeedback(text, false), ms);
     };
+    const noAnswer = 'Keine Antwort vom Raspberry — ist er eingeschaltet?';
 
     _plotListener = (m) => {
+        if (!isActive()) return;            // the page is set to the label printer
         clearTimeout(timer);
         const of = m.copies > 1 ? ` (Kopie ${m.copy} von ${m.copies})` : '';
         switch (m.state) {
             case 'rendering':
                 showRun('Text wird vorbereitet…', false);
-                arm(60000, 'Keine Antwort vom Raspberry — ist er eingeschaltet?');
+                arm(60000, noAnswer);
                 break;
             case 'ready':
                 clearFeedback();
@@ -716,7 +715,7 @@ function showPlotPage(type) {
                 break;
             case 'framing':
                 showRun(`Rahmen wird gefahren${of} — der Stift bleibt oben…`, false);
-                arm(120000, 'Keine Antwort vom Raspberry — ist er eingeschaltet?');
+                arm(120000, noAnswer);
                 break;
             case 'plotting':
                 showRun(`Zeichne${of}…`, false);
@@ -746,48 +745,11 @@ function showPlotPage(type) {
         }
     };
 
-    document.getElementById('plot-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const f = {};
-        for (const fld of cfg.fields) f[fld.id] = document.getElementById(fld.id).value;
-        for (const fld of cfg.fields) {
-            if (fld.required && !f[fld.id].trim()) {
-                showFeedback(`Bitte "${fld.label}" ausfüllen.`, false);
-                document.getElementById(fld.id).focus();
-                return;
-            }
-        }
-        const copies = parseInt(f.copies, 10);
-        if (!(copies >= 1 && copies <= 20)) {
-            showFeedback('Kopien: Zahl von 1 bis 20.', false);
-            return;
-        }
-        const btn = sendBtn;
-        btn.disabled = true;
-        btn.textContent = 'Sende…';
-        clearFeedback();
-        try {
-            if (!isConnected) { setStatusBar('Warte auf Verbindung…', ''); await waitForConnect(); }
-            localStorage.setItem('plot_font', f.font);
-            localStorage.setItem('plot_fontsize', f.fontsize);
-            await mqttPublish(TOPIC_PLOTCMD, {
-                text: cfg.buildText(f), format: f.format, copies, req: reqId(),
-                font: f.font,
-                fontsize: f.fontsize === 'var' ? 'var' : parseInt(f.fontsize, 10),
-            });
-            arm(30000, 'Keine Antwort vom Raspberry — ist er eingeschaltet?');
-        } catch (err) {
-            showFeedback('Fehler: ' + err.message, false);
-            btn.disabled = false;
-            btn.textContent = 'Zum Plotter senden';
-        }
-    });
-
     startBtn.addEventListener('click', async () => {
         startBtn.disabled = true;
         try {
             await mqttPublish(TOPIC_PLOTCMD, { action: 'start', req: reqId() });
-            arm(30000, 'Keine Antwort vom Raspberry — ist er eingeschaltet?');
+            arm(30000, noAnswer);
         } catch (err) {
             showFeedback('Fehler: ' + err.message, false);
             startBtn.disabled = false;
@@ -799,7 +761,7 @@ function showPlotPage(type) {
         clearFeedback();
         try {
             await mqttPublish(TOPIC_PLOTCMD, { action: 'frame', req: reqId() });
-            arm(30000, 'Keine Antwort vom Raspberry — ist er eingeschaltet?');
+            arm(30000, noAnswer);
         } catch (err) {
             showFeedback('Fehler: ' + err.message, false);
             frameBtn.disabled = false; startBtn.disabled = false;
@@ -811,8 +773,22 @@ function showPlotPage(type) {
         catch (err) { showFeedback('Fehler: ' + err.message, false); }
     });
 
-    // pick up a job that is already running (page reopened): ask the Pi for its state
-    if (isConnected) mqttPublish(TOPIC_PLOTCMD, { action: 'status', req: reqId() }).catch(() => {});
+    return {
+        async submit(payload, f, copies) {
+            localStorage.setItem('plot_font', f.plot_font);
+            localStorage.setItem('plot_fontsize', f.plot_fontsize);
+            await mqttPublish(TOPIC_PLOTCMD, {
+                ...payload, format: f.plot_format, copies, req: reqId(),
+                font: f.plot_font,
+                fontsize: f.plot_fontsize === 'var' ? 'var' : parseInt(f.plot_fontsize, 10),
+            });
+            arm(30000, noAnswer);
+        },
+        requestStatus() {
+            if (isConnected) mqttPublish(TOPIC_PLOTCMD, { action: 'status', req: reqId() }).catch(() => {});
+        },
+        stopWaiting() { clearTimeout(timer); },
+    };
 }
 
 // ── Setup page ────────────────────────────────────────────────────────────────
