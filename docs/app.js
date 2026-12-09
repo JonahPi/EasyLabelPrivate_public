@@ -82,6 +82,17 @@ const PLOT_FORMAT_FIELD = {
     ],
     defaultValue: 'adress',
 };
+const PLOT_SIZE_FIELD = {
+    id: 'fontsize', label: 'Schriftgrösse', type: 'select',
+    options: [
+        { value: 'var', label: 'var (so gross wie möglich)' },
+        { value: '3',   label: '3 mm' },
+        { value: '4',   label: '4 mm' },
+        { value: '5',   label: '5 mm' },
+        { value: '6',   label: '6 mm' },
+    ],
+    defaultValue: 'var',
+};
 const PLOT_COPIES_FIELD = {
     id: 'copies', label: 'Anzahl Kopien', type: 'number',
     required: true, min: 1, max: 20, defaultValue: '1',
@@ -98,6 +109,7 @@ const LABEL_TYPES = {
             { id: 'zip', label: 'PLZ', type: 'text', required: true, maxLength: 20 },
             { id: 'city', label: 'Ort', type: 'text', required: true, maxLength: 100 },
             PLOT_FORMAT_FIELD,
+            PLOT_SIZE_FIELD,
             PLOT_COPIES_FIELD,
         ],
         buildText: (f) => [f.company, f.name, f.street, `${f.zip.trim()} ${f.city.trim()}`]
@@ -109,6 +121,7 @@ const LABEL_TYPES = {
         fields: [
             { id: 'text', label: 'Text', type: 'textarea', required: true, maxLength: 500 },
             PLOT_FORMAT_FIELD,
+            PLOT_SIZE_FIELD,
             PLOT_COPIES_FIELD,
         ],
         buildText: (f) => f.text.trim(),
@@ -625,7 +638,11 @@ function showPlotPage(type) {
     const cfg = LABEL_TYPES[type];
     setPageTitle(cfg.title);
     showBack(true);
-    const fields = cfg.fields.map(renderField).join('');
+    // the last font size is remembered on this device (not sensitive)
+    const savedSize = localStorage.getItem('plot_fontsize');
+    const fields = cfg.fields.map(fld => renderField(
+        fld.id === 'fontsize' && fld.options.some(o => o.value === savedSize) ? { ...fld, defaultValue: savedSize } : fld
+    )).join('');
     setApp(`
         <div id="axidraw-warning" class="printer-warning" style="${_axidrawOnline === false ? '' : 'display:none'}">
             &#9888; AxiDraw nicht erreichbar — USB-Kabel und Strom prüfen.
@@ -732,7 +749,11 @@ function showPlotPage(type) {
         clearFeedback();
         try {
             if (!isConnected) { setStatusBar('Warte auf Verbindung…', ''); await waitForConnect(); }
-            await mqttPublish(TOPIC_PLOTCMD, { text: cfg.buildText(f), format: f.format, copies, req: reqId() });
+            localStorage.setItem('plot_fontsize', f.fontsize);
+            await mqttPublish(TOPIC_PLOTCMD, {
+                text: cfg.buildText(f), format: f.format, copies, req: reqId(),
+                fontsize: f.fontsize === 'var' ? 'var' : parseInt(f.fontsize, 10),
+            });
             arm(30000, 'Keine Antwort vom Raspberry — ist er eingeschaltet?');
         } catch (err) {
             showFeedback('Fehler: ' + err.message, false);
