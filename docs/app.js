@@ -656,6 +656,7 @@ function showPlotPage(type) {
         <div class="card" id="plot-run-card" style="display:none">
             <div id="plot-msg" class="plot-msg"></div>
             <button type="button" class="btn-primary" id="plot-start-btn" style="display:none">Start</button>
+            <button type="button" class="btn-secondary" id="plot-frame-btn" style="display:none">Rahmen</button>
             <button type="button" class="btn-secondary" id="plot-cancel-btn">Abbrechen</button>
         </div>
         <div id="feedback" class="feedback"></div>
@@ -665,6 +666,7 @@ function showPlotPage(type) {
     const runCard  = document.getElementById('plot-run-card');
     const msgEl    = document.getElementById('plot-msg');
     const startBtn = document.getElementById('plot-start-btn');
+    const frameBtn = document.getElementById('plot-frame-btn');
     const cancelBtn = document.getElementById('plot-cancel-btn');
     let timer = null;
 
@@ -681,6 +683,8 @@ function showPlotPage(type) {
         msgEl.textContent = msg;
         startBtn.style.display = canStart ? '' : 'none';
         startBtn.disabled = false;
+        frameBtn.style.display = canStart ? '' : 'none';
+        frameBtn.disabled = false;
     };
     const arm = (ms, text) => {
         clearTimeout(timer);
@@ -697,7 +701,11 @@ function showPlotPage(type) {
                 break;
             case 'ready':
                 clearFeedback();
-                showRun(`Bereit${of}: Papier einlegen, Stift von Hand auf die linke obere Ecke des Feldes stellen, dann Start.`, true);
+                showRun(`Bereit${of}: Papier einlegen, Stift von Hand auf die linke obere Ecke des Feldes stellen. «Rahmen» zeigt die Lage ohne zu zeichnen, dann Start.`, true);
+                break;
+            case 'framing':
+                showRun(`Rahmen wird gefahren${of} — der Stift bleibt oben…`, false);
+                arm(120000, 'Keine Antwort vom Raspberry — ist er eingeschaltet?');
                 break;
             case 'plotting':
                 showRun(`Zeichne${of}…`, false);
@@ -716,7 +724,7 @@ function showPlotPage(type) {
                 break;
             case 'rejected':
                 if (runCard.style.display === 'none') showForm();
-                else startBtn.disabled = false;      // e.g. AxiDraw unplugged: plug in, tap Start again
+                else { startBtn.disabled = false; frameBtn.disabled = false; }   // e.g. AxiDraw unplugged: plug in, tap again
                 showFeedback(m.reason === 'busy'
                     ? 'Der Plotter ist noch mit einem anderen Auftrag beschäftigt.'
                     : m.reason, false);
@@ -770,6 +778,18 @@ function showPlotPage(type) {
         } catch (err) {
             showFeedback('Fehler: ' + err.message, false);
             startBtn.disabled = false;
+        }
+    });
+
+    frameBtn.addEventListener('click', async () => {
+        frameBtn.disabled = true; startBtn.disabled = true;
+        clearFeedback();
+        try {
+            await mqttPublish(TOPIC_PLOTCMD, { action: 'frame', req: reqId() });
+            arm(30000, 'Keine Antwort vom Raspberry — ist er eingeschaltet?');
+        } catch (err) {
+            showFeedback('Fehler: ' + err.message, false);
+            frameBtn.disabled = false; startBtn.disabled = false;
         }
     });
 
